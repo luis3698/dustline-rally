@@ -3189,7 +3189,7 @@ function defaultSave() {
   };
 }
 const Save = {
-  d: defaultSave(), ok: true, cloud: null,
+  d: defaultSave(), ok: true,
   load() {
     try {
       const s = localStorage.getItem(SAVE_KEY);
@@ -3212,36 +3212,9 @@ const Save = {
   store() {
     this.d.stamp = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); this.ok = true; } catch (e) { this.ok = false; }
-    if (this.cloud) this.cloud.push();
   },
   ghost(id) { try { const s = localStorage.getItem(GHOST_KEY + id); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   setGhost(id, g) { try { localStorage.setItem(GHOST_KEY + id, JSON.stringify(g)); } catch (e) { /* storage full or blocked: the ghost is a nicety */ } },
-  // optional account save: each player's own private document, when the page is granted a database
-  async initCloud(onPull) {
-    try {
-      if (!window.claude || !window.claude.use) return;
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      if (!db || !user) return;
-      const id = await user.id(); if (!id) return;
-      const ref = db.doc('data/users/' + id + '/save');
-      const c = { on: false, busy: false, dirty: false, timer: 0 };
-      c.push = () => { if (!c.on) return; c.dirty = true; clearTimeout(c.timer); c.timer = setTimeout(c.flush, 1500); };
-      c.flush = async () => {
-        if (c.busy || !c.dirty) return;
-        c.busy = true; c.dirty = false;
-        try { await ref.set(JSON.parse(JSON.stringify(Save.d))); } catch (e) { if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted' || e.code === 'quota_exceeded')) c.on = false; }
-        c.busy = false; if (c.dirty && c.on) c.push();
-      };
-      const snap = await ref.get();
-      c.on = true; this.cloud = c;
-      const o = snap.exists ? snap.data() : null;
-      if (o && o.v === 1 && (o.stamp || 0) > (this.d.stamp || 0)) {
-        this.merge(JSON.parse(JSON.stringify(o)));
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* local copy is optional here */ }
-        if (onPull) onPull();
-      } else if (this.d.stamp) c.push();
-    } catch (e) { /* no account save in this view */ }
-  },
   reset() {
     const set = this.d.set;
     try { for (const s of STAGES) localStorage.removeItem(GHOST_KEY + s.id); } catch (e) { /* ignore */ }
@@ -3471,13 +3444,13 @@ const I18N = (() => {
     'Not driven': 'Sin correr', 'Drive': 'Correr', 'Change car or paint': 'Cambiar auto o pintura', 'Classification': 'Clasificación', 'Seven rivals are waiting. Drive a stage to get on the board.': 'Siete rivales esperan. Corre una etapa para entrar en la tabla.', 'Drive any stage again to improve your total.': 'Repite cualquier etapa para mejorar tu total.', 'You': 'Tú',
     'Front-drive hatch. Light, honest, hard to upset.': 'Hatchback de tracción delantera. Ligero, noble y estable.', 'Rear-drive coupe. Loves to go sideways.': 'Cupé de tracción trasera. Le encanta ir de lado.', 'Tall, heavy, unstoppable on loose ground.': 'Alto, pesado e imparable en terreno suelto.', 'All-wheel-drive rally weapon. Grip everywhere.': 'Arma de rally 4x4. Agarre en todas partes.', 'Mid-engined monster. Enormous power, tiny margin.': 'Monstruo de motor central. Potencia enorme, margen mínimo.', 'Long-travel buggy. Floats over sand and bumps.': 'Buggy de gran recorrido. Flota sobre arena y baches.',
     'Front-wheel drive': 'Tracción delantera', 'Rear-wheel drive': 'Tracción trasera', 'All-wheel drive': 'Tracción total', 'Power': 'Potencia', 'Top speed': 'Vel. máxima', 'Grip': 'Agarre', 'Steering': 'Dirección', 'Loose ground': 'Suelo suelto', 'Previous car': 'Auto anterior', 'Next car': 'Auto siguiente', 'Your car': 'Tu auto', 'Drive this car': 'Usar este auto', 'Buy': 'Comprar',
-    'Volume': 'Volumen', 'Menu music': 'Música del menú', 'Co-driver voice': 'Voz del copiloto', 'Calls hairpins, square corners, crests, water and bridges': 'Canta horquillas, escuadras, crestas, agua y puentes', 'Pace notes': 'Notas de copiloto', 'Arrows for the corners ahead: 1 is tightest, 6 is flat': 'Flechas de las próximas curvas: 1 es la más cerrada, 6 va a fondo', 'Camera': 'Cámara', 'Fixed keeps north up and leans a little with the car. Steady follows the road. Tight stays locked behind the car': 'Fija deja el norte arriba y se inclina un poco con el auto. Estable sigue la carretera. Pegada va detrás del auto', 'Fixed': 'Fija', 'Steady': 'Estable', 'Tight': 'Pegada', 'On': 'Sí', 'Off': 'No', 'Auto accelerate': 'Aceleración automática', 'The car drives itself forward. You steer and brake': 'El auto avanza solo. Tú giras y frenas', 'Ghost car': 'Auto fantasma', 'Race your own best run': 'Compite contra tu mejor vuelta', 'Speed in': 'Velocidad en', 'Vibration': 'Vibración', 'On phones that support it': 'En teléfonos compatibles', 'Shadows': 'Sombras', 'Turn off if the game runs slowly': 'Desactívalas si el juego va lento', 'Full screen': 'Pantalla completa', 'Toggle': 'Alternar', 'Erase progress': 'Borrar progreso', 'This deletes every time, medal, car and credit.': 'Esto elimina todos los tiempos, medallas, autos y créditos.', 'Start the championship again from nothing': 'Empezar el campeonato desde cero', 'Keep': 'Conservar', 'Erase': 'Borrar', 'Progress saves in this browser after every stage.': 'El progreso se guarda en este navegador después de cada etapa.', 'Progress saves in this browser after every stage, and to your Claude account so other devices can pick it up.': 'El progreso se guarda en este navegador después de cada etapa, y en tu cuenta de Claude para usarlo en otros dispositivos.',
+    'Volume': 'Volumen', 'Menu music': 'Música del menú', 'Co-driver voice': 'Voz del copiloto', 'Calls hairpins, square corners, crests, water and bridges': 'Canta horquillas, escuadras, crestas, agua y puentes', 'Pace notes': 'Notas de copiloto', 'Arrows for the corners ahead: 1 is tightest, 6 is flat': 'Flechas de las próximas curvas: 1 es la más cerrada, 6 va a fondo', 'Camera': 'Cámara', 'Fixed keeps north up and leans a little with the car. Steady follows the road. Tight stays locked behind the car': 'Fija deja el norte arriba y se inclina un poco con el auto. Estable sigue la carretera. Pegada va detrás del auto', 'Fixed': 'Fija', 'Steady': 'Estable', 'Tight': 'Pegada', 'On': 'Sí', 'Off': 'No', 'Auto accelerate': 'Aceleración automática', 'The car drives itself forward. You steer and brake': 'El auto avanza solo. Tú giras y frenas', 'Ghost car': 'Auto fantasma', 'Race your own best run': 'Compite contra tu mejor vuelta', 'Speed in': 'Velocidad en', 'Vibration': 'Vibración', 'On phones that support it': 'En teléfonos compatibles', 'Shadows': 'Sombras', 'Turn off if the game runs slowly': 'Desactívalas si el juego va lento', 'Full screen': 'Pantalla completa', 'Toggle': 'Alternar', 'Erase progress': 'Borrar progreso', 'This deletes every time, medal, car and credit.': 'Esto elimina todos los tiempos, medallas, autos y créditos.', 'Start the championship again from nothing': 'Empezar el campeonato desde cero', 'Keep': 'Conservar', 'Erase': 'Borrar', 'Progress saves in this browser after every stage.': 'El progreso se guarda en este navegador después de cada etapa.',
     'How to drive': 'Cómo conducir', 'Left pad': 'Mando izquierdo', 'Steer. Slide your thumb between the two arrows': 'Girar. Desliza el pulgar entre las dos flechas', 'Brake': 'Freno', 'Slow down. Hold when stopped to reverse': 'Frenar. Mantén pulsado al detenerte para dar reversa', 'Handbrake': 'Freno de mano', 'Kick the tail out for hairpins': 'Saca la cola en las horquillas', 'The car accelerates by itself. Change this in Settings': 'El auto acelera solo. Cámbialo en Ajustes', 'Accelerate': 'Acelerar', 'Arrows / WASD': 'Flechas / WASD', 'Steer, accelerate, brake and reverse': 'Girar, acelerar, frenar y reversa', 'Space': 'Espacio', 'Handbrake, for hairpins': 'Freno de mano, para las horquillas', 'Put the car back on the road': 'Devolver el auto a la pista', 'Switch camera': 'Cambiar cámara', 'Pause': 'Pausa', 'A gamepad works too.': 'También funciona con control.', 'The cards at the top are pace notes. The number is how tight the corner is: 1 is a hairpin, 6 is nearly straight.': 'Las tarjetas de arriba son las notas. El número indica qué tan cerrada es la curva: 1 es una horquilla, 6 es casi recta.', 'Go': 'Vamos',
     'Paused': 'En pausa', 'Resume': 'Reanudar', 'Restart stage': 'Reiniciar etapa', 'Leave stage': 'Salir de la etapa',
     'Stage complete': 'Etapa completada', 'Gold medal': 'Medalla de oro', 'Silver medal': 'Medalla de plata', 'Bronze medal': 'Medalla de bronce', 'No medal': 'Sin medalla', 'First time set': 'Primer tiempo registrado', 'You are the Dustline champion.': 'Eres el campeón de Dustline.', 'Every medal on this stage is yours': 'Tienes todas las medallas de esta etapa', 'Stage times': 'Tiempos de la etapa', 'Prize money': 'Premios', 'Stage finished': 'Etapa terminada', 'Clean run': 'Vuelta limpia', 'Total': 'Total', 'Season finale': 'Final de temporada', 'Next stage': 'Siguiente etapa', 'Rally board': 'Tabla del rally', 'Retry': 'Reintentar',
     'Champion': 'Campeón', 'Season complete': 'Temporada completada', 'Seven rallies': 'Siete rallies', 'twenty-one stages': 'veintiuna etapas', 'You won the title': 'Ganaste el título', 'Every country, every surface, quicker than all seven rivals. The gold medals are still out there if you want them.': 'Todos los países y superficies, más rápido que los siete rivales. Las medallas de oro siguen ahí si las quieres.', 'The season is run. Improve any rally result to climb the table and take the title.': 'La temporada terminó. Mejora cualquier rally para subir en la tabla y ganar el título.', 'Final standings': 'Clasificación final',
     'Reset': 'Reubicar', 'Wrong way': 'Sentido contrario', 'Steer left': 'Girar a la izquierda', 'Steer right': 'Girar a la derecha', 'Hand': 'Freno de', 'brake': 'mano', 'GO': '¡YA!', 'Crest': 'Cresta', 'Finish': 'Meta',
-    'Car reset': 'Auto reubicado', 'Recovered': 'Recuperado', 'Recovered +3s': 'Recuperado +3s', 'Progress erased': 'Progreso borrado', 'Full screen is not available here': 'Pantalla completa no disponible aquí', 'Progress loaded from your account': 'Progreso cargado desde tu cuenta', 'Steady camera': 'Cámara estable', 'Tight camera': 'Cámara pegada', 'Fixed camera': 'Cámara fija',
+    'Car reset': 'Auto reubicado', 'Recovered': 'Recuperado', 'Recovered +3s': 'Recuperado +3s', 'Progress erased': 'Progreso borrado', 'Full screen is not available here': 'Pantalla completa no disponible aquí', 'Steady camera': 'Cámara estable', 'Tight camera': 'Cámara pegada', 'Fixed camera': 'Cámara fija',
     'Laying out the stage': 'Trazando la etapa',
     'Achievements': 'Logros', 'Upgrades': 'Mejoras', 'Engine': 'Motor', 'Tyres': 'Llantas', 'Suspension': 'Suspensi\u00f3n', 'Brakes': 'Frenos', 'Max': 'M\u00e1x.', 'Map': 'Mapa',
     'More power and top speed': 'M\u00e1s potencia y velocidad m\u00e1xima', 'More grip on every surface': 'M\u00e1s agarre en todo terreno', 'Sharper steering and less shaking': 'Direcci\u00f3n m\u00e1s precisa y menos vibraci\u00f3n', 'Shorter braking distances': 'Frenadas m\u00e1s cortas',
@@ -3690,7 +3663,7 @@ const UI = (() => {
         '<div class="panel opt"><div><b>Shadows</b><span>Turn off if the game runs slowly</span></div>' + seg('gfx', [[1, 'On'], [0, 'Off']]) + '</div>' +
         '<div class="panel opt"><div><b>Full screen</b></div><button class="btn sm" data-a="full">Toggle</button></div>' +
         (settingsFrom === 'pause' ? '' : '<div class="panel opt"><div><b>Erase progress</b><span>' + (confirmReset ? 'This deletes every time, medal, car and credit.' : 'Start the championship again from nothing') + '</span></div>' + (confirmReset ? '<button class="btn sm" data-a="noerase">Keep</button><button class="btn sm" style="background:var(--bad);border-color:var(--bad);color:#2a0606" data-a="erase">Erase</button>' : '<button class="btn sm" data-a="askerase">Erase</button>') + '</div>') +
-        '<p class="note" style="padding:6px 14px">Progress saves in this browser after every stage' + (Save.cloud && Save.cloud.on ? ', and to your Claude account so other devices can pick it up.' : '.') + '</p></div></div></section>';
+        '<p class="note" style="padding:6px 14px">Progress saves in this browser after every stage.</p></div></div></section>';
     },
     help(stageId) {
       const auto = set().auto == null ? touchMode : !!set().auto;
@@ -3991,7 +3964,6 @@ const UI = (() => {
     applySettings();
     checkAch(null);
     show('title');
-    Save.initCloud(() => { applySettings(); if (screen === 'title') show('title'); else toast('Progress loaded from your account'); });
     const ns = nextStage();
     loadStage(ns.id, 'kestrel', 0, { attract: true, quiet: true }).then(() => { G.W.bakedAll = true; });
   };
