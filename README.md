@@ -24,6 +24,8 @@ El progreso se guarda en el navegador de cada jugador.
 
 Abre `index.html` en el navegador.
 
-## Créditos
+## Autor
 
-Adaptación de *Dustline Rally* por Luis Gerardo Mancilla ([@luis3698](https://github.com/luis3698)).
+Diseñado y desarrollado por **Luis Gerardo Mancilla** ([@luis3698](https://github.com/luis3698)), ingeniero de sistemas.
+
+© 2026 Luis Gerardo Mancilla. Todos los derechos reservados.
